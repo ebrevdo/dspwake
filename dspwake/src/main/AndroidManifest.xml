@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-sdk tools:overrideLibrary="rikka.shizuku.api,rikka.shizuku.provider,rikka.shizuku.shared,rikka.shizuku.aidl" />
+
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <queries><package android:name="moe.shizuku.privileged.api" /></queries>
+
+    <application>
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- The app is the voice interaction service only while a backend that needs it listens.
+             Assistant invocations meanwhile are forwarded to the user's previous assistant. -->
+        <service android:name="com.victor.dspwake.internal.DspWakeVis"
+            android:permission="android.permission.BIND_VOICE_INTERACTION"
+            android:exported="true">
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/dspwake_vis" />
+            <intent-filter><action android:name="android.service.voice.VoiceInteractionService" /></intent-filter>
+        </service>
+        <service android:name="com.victor.dspwake.internal.DspWakeSessionService"
+            android:permission="android.permission.BIND_VOICE_INTERACTION"
+            android:exported="true" />
+        <service android:name="com.victor.dspwake.internal.DspWakeRecognitionService" android:exported="true">
+            <intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter>
+        </service>
+    </application>
+
+    <!-- Qualcomm backend engine: started by the Shizuku daemon (am instrument) so it can adopt
+         the shell's permissions through UiAutomation. -->
+    <instrumentation android:name="com.victor.dspwake.qualcomm.QualcommEngine"
+        android:targetPackage="${applicationId}"
+        android:label="DspWake Qualcomm engine" />
+</manifest>

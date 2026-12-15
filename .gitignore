@@ -1,0 +1,5 @@
+.gradle/
+build/
+local.properties
+# Proprietary Qualcomm files, extracted by scripts/qualcomm/extract-qualcomm-files.sh
+dspwake/src/main/assets/dspwake/qualcomm/
