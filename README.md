@@ -172,7 +172,7 @@ El backend combina cuatro piezas:
 
 1. **Shizuku.** La librería registra un servicio de Shizuku (`ShellService`) que corre como el usuario `shell`, que sí tiene los permisos de sistema necesarios (`CAPTURE_AUDIO_HOTWORD`, `MANAGE_VOICE_KEYPHRASES`, `MANAGE_ROLE_HOLDERS`…).
 2. **Crear el modelo** (`QualcommTool`, procesos desechables como `shell`):
-   - La librería del sistema `/system_ext/lib64/liblistenjni.qti.so` crea el modelo UDK a partir de 5 grabaciones y del modelo de idioma `default.lm`. Se carga con `BOOTCLASSPATH` para saltarse el aislamiento de librerías de Android.
+   - La librería del sistema `liblistenjni.qti.so` crea el modelo UDK a partir de 5 grabaciones y del modelo de idioma `default.lm`. Se carga con `BOOTCLASSPATH` para saltarse el aislamiento de librerías de Android.
    - Con **Qualcomm Voice Assist**, `SoundModelCodec` convierte el modelo UDK a la primera fase que carga el chip. Si se omite ese APK al compilar o el dispositivo carece de soporte ARM64, la librería extrae directamente la entrada SVA GMM de un modelo SML v3. Este modo requiere una única entrada de ese tipo.
    - Esos archivos van dentro de la librería (`assets/dspwake/qualcomm/`). Como el usuario `shell` no puede leer los assets ni los datos privados de la app, la primera vez que se crea una palabra se copian a la carpeta externa de la app (`Android/data/<paquete>/files/dspwake/qualcomm/`).
 3. **Hacerse asistente.** Android solo deja registrar modelos de palabra clave y cargarlos en el chip al **asistente activo**. El servicio de Shizuku lanza el motor (`QualcommEngine`) con `am instrument`. Dentro del proceso de la app, este adopta los permisos de `shell` con `UiAutomation` y convierte la app en asistente (rol `ASSISTANT` + `voice_interaction_service`).
@@ -200,10 +200,12 @@ Si la sesión de Sound Trigger del asistente se queda **desconectada** pero Andr
 
 | Requisito | Detalle |
 |---|---|
-| Snapdragon con SVA y UDK | `/system_ext/lib64/liblistenjni.qti.so` y el motor UDK del DSP (`/vendor/lib64/libcapiv2udk7vendor.so`). `probe()` lo comprueba. |
+| Snapdragon con SVA y UDK | `liblistenjni.qti.so` en `/system_ext/lib64` o `/system_ext/lib`, el proceso Android de la misma arquitectura y el motor UDK del DSP. `probe()` comprueba la carga de la librería. |
 | Android 12+ | Probado en Android 17 (SDK 37). |
 | Shizuku | En marcha (modo ADB o root) y con permiso para la app. Hay que volver a arrancarlo tras cada reinicio del móvil. |
 | Archivos de Qualcomm | El desarrollador los mete en la librería antes de compilar. Ver la siguiente sección. |
+
+La prueba y el entrenamiento usan `app_process64` si está disponible con su librería y, en su defecto, `app_process32` con la suya. El adaptador admite los nombres JNI antiguos sin prefijo y los actuales con prefijo `native`. El conversor de Qualcomm Voice Assist 6.1.3 sigue necesitando ARM64. En un dispositivo de 32 bits, el modelo debe ser compatible con el extractor SML v3.
 
 ## Archivos de Qualcomm
 
