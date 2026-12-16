@@ -193,7 +193,7 @@ internal class QualcommWakeEngine(private val ctx: Context) : WakeWordEngine, Qu
         return entry.toWord()
     }
 
-    /** Runs Qualcomm's UDK builder and codec as the shell. Returns (chip model, quality). */
+    /** Builds the UDK and extracts the first stage as the shell. Returns (chip model, quality). */
     private fun buildModel(chipId: Int, name: String, recordings: List<ShortArray>): Pair<ByteArray, Int> {
         val ext = File(ctx.getExternalFilesDir(null), "dspwake-train").apply { deleteRecursively(); mkdirs() }
         recordings.forEachIndexed { i, pcm ->
@@ -202,15 +202,16 @@ internal class QualcommWakeEngine(private val ctx: Context) : WakeWordEngine, Qu
             File(ext, "s$i.pcm").writeBytes(bb.array())
         }
         val apk = ctx.applicationInfo.sourceDir
-        val q = QualcommFiles.dir(ctx).absolutePath
+        val (q, codec) = QualcommFiles.unpack(ctx)
         val work = "${Assistant.home(ctx.packageName)}/train/$chipId"
         val kw = name.replace(Regex("[^\\p{L}\\p{N} ]"), "").ifBlank { "word" }
         val tool = QualcommTool::class.java.name
+        val (classpath, converter) = if (codec != null) "$codec:$apk" to "chip $q/lib" else apk to "extract"
         val out = ShizukuLink.shell(
             "rm -rf $work && mkdir -p $work && cp ${ext.absolutePath}/*.pcm $work/ && " +
                 "BOOTCLASSPATH=\$BOOTCLASSPATH:$apk timeout 120 app_process / $tool udk $q/default.lm '$kw' $work/model.udk $work/*.pcm 2>&1 " +
-                "| grep -E '^(RESULT|SCORE)'; [ -f $work/model.udk ] && CLASSPATH=$q/codec.dex:$apk timeout 60 app_process / " +
-                "$tool chip $q/lib $work/model.udk $work/model.chip 2>&1 | grep '^RESULT'"
+                "| grep -E '^(RESULT|SCORE)'; [ -f $work/model.udk ] && CLASSPATH=$classpath timeout 60 app_process / " +
+                "$tool $converter $work/model.udk $work/model.chip 2>&1 | grep '^RESULT'"
         ) ?: throw WakeWordException("Shizuku no está conectado")
         ext.deleteRecursively()
         out.lines().firstOrNull { it.startsWith("RESULT error") }?.let { throw WakeWordException(it.removePrefix("RESULT error ")) }

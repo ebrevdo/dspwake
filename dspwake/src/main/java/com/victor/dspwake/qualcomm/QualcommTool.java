@@ -19,6 +19,8 @@ import java.nio.file.Files;
  *      Builds a user-defined keyword (UDK) model from 5 recordings with liblistenjni.qti.so.
  *      Needs BOOTCLASSPATH=$BOOTCLASSPATH:<apk> (not CLASSPATH): classes on the boot class path
  *      link native code in the default namespace, which can reach libdl_android.so.
+ *  extract <in> <out>
+ *      Extracts the SVA first stage directly from an SML v3 model.
  *  chip <libDir> <in> <out>
  *      Repacks the UDK model into the first-stage model the Sound Trigger HAL loads, using
  *      Qualcomm Voice Assist's own codec. Needs CLASSPATH=<codec.dex>:<apk>.
@@ -34,6 +36,11 @@ public class QualcommTool {
             switch (a[0]) {
                 case "probe": probe(); break;
                 case "udk": udk(a); break;
+                case "extract":
+                    byte[] model = Files.readAllBytes(new File(a[1]).toPath());
+                    Files.write(new File(a[2]).toPath(), FirstStage.extract(model));
+                    System.out.println("RESULT ok");
+                    break;
                 case "chip": chip(a); break;
                 default: System.out.println("RESULT error comando desconocido");
             }

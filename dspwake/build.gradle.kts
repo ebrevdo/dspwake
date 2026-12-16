@@ -16,6 +16,7 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     // Hand-written stubs of hidden Android classes: compile-time only, the real ones are on the device.
     compileOnly(files("libs/hidden-stubs.jar"))
     api("dev.rikka.shizuku:api:13.1.5")
